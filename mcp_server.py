@@ -13,12 +13,7 @@ def get_connection():
     name="query_metrics",
     description="Query a product metric for a date range, optionally filtered by segment. Available metrics: activation_rate, churn_rate, feature_usage, signups. Available segments: smb, mid-market, enterprise.",
 )
-def query_metrics(
-    metric_name: str = Field(description="The metric to query: activation_rate, churn_rate, feature_usage, or signups"),
-    date_from: str = Field(description="Start date in YYYY-MM-DD format"),
-    date_to: str = Field(description="End date in YYYY-MM-DD format"),
-    segment: str = Field(default="all", description="User segment to filter by: smb, mid-market, enterprise, or all"),
-):
+def query_metrics(metric_name="signups", date_from="2026-01-01", date_to="2026-05-25", segment="all"):
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -56,11 +51,7 @@ def query_metrics(
     name="compare_segments",
     description="Compare a metric between two user segments. Available metrics: churn_rate, signups, feature_usage. Available segments: smb, mid-market, enterprise.",
 )
-def compare_segments(
-    metric: str = Field(description="The metric to compare: churn_rate, signups, or feature_usage"),
-    segment_a: str = Field(description="First segment: smb, mid-market, or enterprise"),
-    segment_b: str = Field(description="Second segment: smb, mid-market, or enterprise"),
-):
+def compare_segments(metric="churn_rate", segment_a="smb", segment_b="enterprise"):
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -87,10 +78,7 @@ def compare_segments(
     name="detect_anomalies",
     description="Detect unusual changes in a metric over a recent period compared to the historical baseline. Available metrics: activation_rate, signups, feature_usage.",
 )
-def detect_anomalies(
-    metric: str = Field(description="The metric to check: activation_rate, signups, or feature_usage"),
-    lookback_days: int = Field(default=14, description="Number of recent days to compare against the baseline"),
-):
+def detect_anomalies(metric="activation_rate", lookback_days=14):
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -130,10 +118,7 @@ def detect_anomalies(
     name="get_feature_usage",
     description="Get feature usage breakdown over time. Shows how many events each feature generated per month.",
 )
-def get_feature_usage(
-    feature_name: str = Field(default="all", description="Specific feature to analyse: dashboard, reports, integrations, collaboration, ai_assistant, or all"),
-    months: int = Field(default=6, description="Number of recent months to show"),
-):
+def get_feature_usage(feature_name="all", months=6):
     conn = get_connection()
     cursor = conn.cursor()
 

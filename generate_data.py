@@ -69,8 +69,10 @@ def generate_users(conn, num_users=2000):
         else:
             tier = random.choices(tiers, weights=[0.5, 0.3, 0.15, 0.05])[0]
         
-        days_offset = random.randint(0, 500)
+        days_offset = random.randint(0, 510)
         signup_date = start_date + timedelta(days=days_offset)
+        if signup_date > datetime(2026, 5, 25):
+            signup_date = datetime(2026, 5, 25) - timedelta(days=random.randint(0, 30))
         
         # Enterprise users churn less - this is a pattern the agent should find
         if segment == 'enterprise':
@@ -118,6 +120,8 @@ def generate_events(conn, num_users=2000):
             hour = random.randint(8, 22)
             minute = random.randint(0, 59)
             event_date = event_date.replace(hour=hour, minute=minute)
+            if event_date > datetime(2026, 5, 25):
+                continue
             
             event_type = random.choice(event_types)
             

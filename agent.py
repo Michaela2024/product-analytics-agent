@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from anthropic import Anthropic
 from dotenv import load_dotenv
 
@@ -6,6 +7,7 @@ load_dotenv()
 
 client = Anthropic()
 MODEL = "claude-haiku-4-5-20251001"
+DB_NAME = "product_analytics.db"
 
 # Define the tools so Claude knows what's available
 TOOLS = [
@@ -59,11 +61,69 @@ TOOLS = [
             },
             "required": []
         }
+    },
+    {
+        "name": "generate_chart",
+        "description": "Generate a chart from feature usage or signup data over time. Use this when the user asks to see trends, visualise data, or show a chart.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "chart_type": {"type": "string", "description": "Type of chart: line or bar"},
+                "metric": {"type": "string", "description": "What to chart: feature_usage or signups"},
+                "feature_name": {"type": "string", "description": "Feature to chart if metric is feature_usage: dashboard, reports, integrations, collaboration, ai_assistant", "default": "all"},
+            },
+            "required": ["chart_type", "metric"]
+        }
     }
 ]
 
 # Import the actual tool functions from your MCP server
 from mcp_server import query_metrics, compare_segments, detect_anomalies, get_feature_usage
+
+
+def generate_chart(chart_type="line", metric="signups", feature_name="all"):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    if metric == "signups":
+        cursor.execute('''
+            SELECT strftime('%Y-%m', signup_date) as month, COUNT(*) as count
+            FROM users
+            GROUP BY month
+            ORDER BY month
+        ''')
+        rows = cursor.fetchall()
+        data = {"months": [r[0] for r in rows], "values": [r[1] for r in rows]}
+
+    elif metric == "feature_usage":
+        if feature_name == "all":
+            cursor.execute('''
+                SELECT feature_name, strftime('%Y-%m', timestamp) as month, COUNT(*) as count
+                FROM events
+                GROUP BY feature_name, month
+                ORDER BY month
+            ''')
+            rows = cursor.fetchall()
+            data = {"features": {}}
+            for name, month, count in rows:
+                if name not in data["features"]:
+                    data["features"][name] = {"months": [], "values": []}
+                data["features"][name]["months"].append(month)
+                data["features"][name]["values"].append(count)
+        else:
+            cursor.execute('''
+                SELECT strftime('%Y-%m', timestamp) as month, COUNT(*) as count
+                FROM events
+                WHERE feature_name = ?
+                GROUP BY month
+                ORDER BY month
+            ''', (feature_name,))
+            rows = cursor.fetchall()
+            data = {"months": [r[0] for r in rows], "values": [r[1] for r in rows]}
+
+    conn.close()
+    return json.dumps({"chart_type": chart_type, "metric": metric, "feature_name": feature_name, "data": data})
+
 
 # Map tool names to functions
 TOOL_FUNCTIONS = {
@@ -71,6 +131,7 @@ TOOL_FUNCTIONS = {
     "compare_segments": compare_segments,
     "detect_anomalies": detect_anomalies,
     "get_feature_usage": get_feature_usage,
+    "generate_chart": generate_chart,
 }
 
 SYSTEM_PROMPT = """You are a product analytics assistant. You help product leaders understand their data by querying metrics, comparing segments, detecting anomalies, and analysing feature usage. 
