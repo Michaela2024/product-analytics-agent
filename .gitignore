@@ -1,1 +1,5 @@
 .env
+venv/
+__pycache__/
+*.pyc
+product_analytics.db

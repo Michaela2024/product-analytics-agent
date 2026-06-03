@@ -78,7 +78,7 @@ TOOLS = [
 ]
 
 # Import the actual tool functions from your MCP server
-from mcp_server import query_metrics, compare_segments, detect_anomalies, get_feature_usage
+from analytics import query_metrics, compare_segments, detect_anomalies, get_feature_usage
 
 
 def generate_chart(chart_type="line", metric="signups", feature_name="all"):
@@ -174,7 +174,14 @@ def run_agent(user_message, conversation_history=None):
                     # Call the actual function
                     func = TOOL_FUNCTIONS.get(tool_name)
                     if func:
-                        result = func(**tool_input)
+                        # Clean any FieldInfo objects from inputs
+                        clean_input = {}
+                        for k, v in tool_input.items():
+                            if hasattr(v, 'default'):
+                                clean_input[k] = v.default
+                            else:
+                                clean_input[k] = v
+                        result = func(**clean_input)
                     else:
                         result = f"Unknown tool: {tool_name}"
 

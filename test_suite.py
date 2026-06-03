@@ -99,7 +99,7 @@ conn.close()
 # === TOOL OUTPUT TESTS ===
 print("\n=== Tool Outputs ===")
 
-from mcp_server import query_metrics, compare_segments, detect_anomalies, get_feature_usage
+from analytics import query_metrics, compare_segments, detect_anomalies, get_feature_usage
 from agent import generate_chart
 
 # query_metrics returns a string with numbers
