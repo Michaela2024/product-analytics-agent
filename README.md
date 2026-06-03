@@ -68,9 +68,9 @@ The test suite (`test_suite.py`) covers three layers:
 
 **Agent behaviour (3 tests):** The agent selects `detect_anomalies` for anomaly questions, `compare_segments` for comparison questions, and `generate_chart` for visualisation requests.
 
-**Result: 18/18 tests passing.**
+**Result: 20/20 tests passing.**
 
-The agent behaviour tests are the most interesting — they verify that the LLM consistently picks the right tool for different question types. This is non-deterministic by nature (the LLM could choose differently), so in production I'd run these repeatedly and track pass rates over time.
+The initial suite passed 18/18 but missed an edge case: functions called without optional parameters failed because the MCP framework's decorators injected validation objects into the default values. I discovered this during integration testing when the LLM omitted optional parameters, added two tests for default parameter handling, and resolved it by separating the core analytics logic from the MCP decorator layer.
 
 ## Known Limitations
 
